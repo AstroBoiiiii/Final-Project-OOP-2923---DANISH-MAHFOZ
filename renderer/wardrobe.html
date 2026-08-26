@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beautify - Wardrobe</title>
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./shared/beautify.css">
+    <style>
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+            z-index: 2000; display: none; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content {
+            background: white; border-radius: 20px;
+            width: 90%; max-width: 1000px; max-height: 85vh;
+            position: relative; overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        .modal-close {
+            position: absolute; top: 15px; right: 15px;
+            width: 36px; height: 36px; border-radius: 50%;
+            background: white; border: 2px solid #ffe0e6; color: #e83e8c;
+            font-size: 20px; cursor: pointer; z-index: 10;
+        }
+        .modal-iframe { width: 100%; height: 85vh; border: none; display: block; }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo" onclick="window.location='index.html'">✨ Beautify</div>
+        <nav class="main-nav" id="main-nav"></nav>
+        <div class="search-container">
+            <input type="text" id="wardrobe-search" placeholder="Search your wardrobe...">
+        </div>
+        <div class="cart-button">
+            <button id="cart-btn">🛒 Cart <span id="cart-count">0</span></button>
+        </div>
+    </header>
+
+    <main class="page">
+        <div class="page-head">
+            <h1>Your wardrobe</h1>
+            <p>
+                What you already own. Add anything from Browse or from a product's page, mark the
+                ones you reach for, and write down what actually happened when you wore it — the
+                shade that was a touch too pink, the texture that was worth the money.
+            </p>
+        </div>
+
+        <div class="panel" style="padding:16px 20px">
+            <div class="btn-row">
+                <span class="field-hint" style="margin:0" id="wardrobe-count">—</span>
+                <span style="flex:1"></span>
+                <button class="chip" data-filter="all">All</button>
+                <button class="chip" data-filter="favourite">★ Favourites</button>
+                <a class="btn btn-primary btn-sm" href="index.html">＋ Add from Browse</a>
+            </div>
+        </div>
+
+        <div id="wardrobe-body">
+            <div class="bfy-loading"><div class="bfy-spinner bfy-spinner-lg"></div></div>
+        </div>
+    </main>
+
+    <div id="product-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" id="close-modal">✕</button>
+            <iframe id="product-iframe" class="modal-iframe" src="about:blank"></iframe>
+        </div>
+    </div>
+
+    <script src="./shared/app.js"></script>
+    <script src="./shared/products.js"></script>
+    <script src="./wardrobe.js"></script>
+</body>
+</html>

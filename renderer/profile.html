@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beautify - Profile</title>
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./shared/beautify.css">
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo" onclick="window.location='index.html'">✨ Beautify</div>
+        <nav class="main-nav" id="main-nav"></nav>
+        <div class="cart-button">
+            <button id="cart-btn">🛒 Cart <span id="cart-count">0</span></button>
+        </div>
+    </header>
+
+    <main class="page">
+        <div class="page-head">
+            <h1>Your profile <span id="scan-badge"></span></h1>
+            <p>
+                Everything here is stored on this computer only. The app shows what the scan
+                guessed and what you corrected — both, side by side, so nothing is quietly rewritten.
+            </p>
+        </div>
+
+        <div id="setup-warning"></div>
+
+        <!-- ===== SCAN READOUT ===== -->
+        <section class="panel" id="scan-panel">
+            <div class="bfy-loading"><div class="bfy-spinner bfy-spinner-lg"></div></div>
+        </section>
+
+        <!-- ===== ABOUT YOU ===== -->
+        <section class="panel">
+            <h2>About you</h2>
+            <p class="panel-sub">Optional — the assistant uses your name if you give it one.</p>
+            <div class="field-grid">
+                <div class="field">
+                    <label for="profile-name">Name</label>
+                    <input type="text" id="profile-name" maxlength="60" placeholder="What should we call you?">
+                </div>
+                <div class="field">
+                    <label for="profile-age">Age</label>
+                    <input type="number" id="profile-age" min="10" max="120" placeholder="—">
+                </div>
+                <div class="field">
+                    <label for="profile-gender">Gender</label>
+                    <input type="text" id="profile-gender" maxlength="40" placeholder="—">
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SKIN TYPE ===== -->
+        <section class="panel">
+            <h2>Skin type</h2>
+            <p class="panel-sub">
+                This is the one field a camera cannot read — oiliness and sensitivity are behaviour
+                over a day, not colour in a frame. Set it directly, or answer the five questions again.
+            </p>
+            <div class="chip-row" id="skin-type-chips"></div>
+            <div style="margin-top:14px">
+                <label class="toggle">
+                    <input type="checkbox" id="sensitive-toggle">
+                    Sensitive — products often sting or redden my skin
+                </label>
+                <p class="field-hint">Sensitivity stacks on top of your type. It isn't a fifth category.</p>
+            </div>
+        </section>
+
+        <!-- ===== PREFERENCES ===== -->
+        <section class="panel">
+            <h2>Preferences</h2>
+            <p class="panel-sub">These go into every recommendation and every suitability score.</p>
+
+            <div class="field">
+                <label>Finish you reach for</label>
+                <div class="chip-row" id="finish-chips"></div>
+            </div>
+
+            <div class="field">
+                <label>Coverage</label>
+                <div class="chip-row" id="coverage-chips"></div>
+            </div>
+
+            <div class="field">
+                <label>Styles you like</label>
+                <div class="chip-row" id="style-chips"></div>
+                <p class="field-hint">From <code>trends.json</code> — edit that file to change the list.</p>
+            </div>
+
+            <div class="field-grid">
+                <div class="field">
+                    <label for="avoid-input">Things to avoid</label>
+                    <input type="text" id="avoid-input" placeholder="heavy contour, glitter">
+                    <p class="field-hint">Comma separated.</p>
+                </div>
+                <div class="field">
+                    <label for="budget-input">Budget per item ($)</label>
+                    <input type="number" id="budget-input" min="0" max="500" step="5">
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SCAN HISTORY ===== -->
+        <section class="panel">
+            <h2>Scan history</h2>
+            <p class="panel-sub">Switch which scan your recommendations use, or delete a scan's photos.</p>
+            <div id="scan-history"></div>
+        </section>
+
+        <!-- ===== PRIVACY ===== -->
+        <section class="panel">
+            <h2>Privacy</h2>
+            <div class="privacy-note">
+                Your face photos, your scan log, your chats and your wardrobe live in Beautify's own
+                folder on this computer. Nothing is uploaded anywhere except the single analysis
+                request to the Gemini API. There is no account and no sync.
+            </div>
+
+            <div class="field" style="margin-top:18px">
+                <label>What Beautify keeps after a scan</label>
+                <div class="chip-row" id="save-pref-chips"></div>
+            </div>
+
+            <label class="toggle">
+                <input type="checkbox" id="mirror-pref">
+                Mirror the camera preview by default
+            </label>
+            <p class="field-hint">The saved photo is never mirrored — only the preview is flipped.</p>
+
+            <div class="divider"></div>
+            <h3>Where your data lives</h3>
+            <div class="data-path" id="data-path">—</div>
+            <button class="btn btn-ghost btn-sm" id="open-folder">Open the folder</button>
+        </section>
+
+        <!-- ===== DANGER ZONE ===== -->
+        <section class="panel danger-zone">
+            <h2>Delete everything</h2>
+            <p class="panel-sub">
+                Removes every scan and its photos, every chat, your wardrobe and your profile,
+                permanently, from this computer. There is no undo and no copy anywhere else.
+            </p>
+            <button class="btn btn-danger" id="delete-all">Delete all my data</button>
+        </section>
+
+        <div style="height:40px"></div>
+    </main>
+
+    <script src="./shared/app.js"></script>
+    <script src="./shared/mst.js"></script>
+    <script src="./shared/products.js"></script>
+    <script src="./profile.js"></script>
+</body>
+</html>

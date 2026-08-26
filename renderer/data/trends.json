@@ -1,0 +1,14 @@
+{
+  "updated": "2026-08-25",
+  "styles": [
+    { "term": "glazed skin",   "desc": "high-shine dewy finish, luminous not glittery" },
+    { "term": "glass skin",    "desc": "K-beauty, poreless reflective smoothness" },
+    { "term": "latte makeup",  "desc": "warm browns and bronzes, monochrome" },
+    { "term": "cloud lips",    "desc": "diffused blurred lip edges, colour tapped outward from centre" },
+    { "term": "blush draping", "desc": "blush swept up toward temples, 80s-derived" },
+    { "term": "clean girl",    "desc": "minimal, skin-first, brushed brows, gloss" },
+    { "term": "dark romantic", "desc": "smudged kohl, plum and berry, gothic-leaning" },
+    { "term": "aura beauty",   "desc": "coloured haze around the centre of the face" }
+  ],
+  "note": "Injected into chat context so the assistant understands user shorthand. Edit freely."
+}

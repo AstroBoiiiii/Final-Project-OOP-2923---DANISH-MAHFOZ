@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beautify - Face Scan</title>
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./shared/beautify.css">
+</head>
+<body>
+
+    <!-- ===== HEADER ===== -->
+    <header class="header">
+        <div class="logo" onclick="window.location='index.html'">✨ Beautify</div>
+        <nav class="main-nav" id="main-nav"></nav>
+        <div class="cart-button">
+            <button id="cart-btn">🛒 Cart <span id="cart-count">0</span></button>
+        </div>
+    </header>
+
+    <main class="page">
+
+        <!-- ===== STEP 1: PRIVACY + SAVE PREFERENCE ===== -->
+        <section id="step-consent" class="scan-step">
+            <div class="page-head">
+                <h1>Face Scan</h1>
+                <p>
+                    Four photos — a white-paper reference frame, then front, left and right.
+                    From those Beautify reads your Monk skin tone, your undertone and your face
+                    shape, and writes them to your profile so every recommendation afterwards is
+                    matched to you rather than to an average.
+                </p>
+            </div>
+
+            <div class="panel">
+                <h2>Before we start — where your photos go</h2>
+                <div class="privacy-note" style="margin: 14px 0 20px;">
+                    Your photos and your scan log stay on this computer, in Beautify's own data
+                    folder. The only thing that ever leaves this machine is the single analysis
+                    request to the Gemini API. There is no account, no upload, no sync.
+                </div>
+
+                <h3>Choose what Beautify keeps</h3>
+                <div class="answer-row" id="save-preference-row" style="margin-bottom: 8px;">
+                    <button class="answer" data-save-pref="log_only">
+                        <strong>Log only</strong><br>
+                        <span style="font-size:12.5px;opacity:0.85">Keep the results. Discard the photos the moment the analysis returns.</span>
+                    </button>
+                    <button class="answer" data-save-pref="log_and_images">
+                        <strong>Log and photos</strong><br>
+                        <span style="font-size:12.5px;opacity:0.85">Keep the photos too, so you can compare scans over time.</span>
+                    </button>
+                </div>
+                <p class="field-hint">You can change this later in Profile, and delete everything with one button.</p>
+
+                <div class="divider"></div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="consent-continue" disabled>Continue →</button>
+                    <a class="btn btn-ghost" href="profile.html">Back to profile</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== STEP 2: LIGHTING CHECK ===== -->
+        <section id="step-lighting" class="scan-step" hidden>
+            <div class="page-head">
+                <h1>Lighting check</h1>
+                <p>Colour accuracy lives and dies here. Thirty seconds of setup is worth more than any amount of clever processing downstream.</p>
+            </div>
+
+            <div class="panel">
+                <h2>Set yourself up like this</h2>
+                <ul class="checklist">
+                    <li>Face a window. Indirect daylight — not direct sun.</li>
+                    <li>Turn off overhead warm bulbs and any coloured ring light.</li>
+                    <li>No filters, no beauty mode, no smoothing.</li>
+                    <li>Bare face, and pull your hair back off your forehead and cheeks.</li>
+                    <li>Take your glasses off.</li>
+                    <li>Have a plain sheet of white paper within reach — the first shot needs it.</li>
+                </ul>
+
+                <div class="divider"></div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="lighting-continue">I'm set up — start the camera</button>
+                    <button class="btn" id="lighting-back">Back</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== STEP 3: CAPTURE ===== -->
+        <section id="step-capture" class="scan-step" hidden>
+            <div class="scan-layout">
+
+                <!-- Camera -->
+                <div>
+                    <div class="camera-stage" id="camera-stage">
+                        <video id="camera-video" playsinline muted></video>
+                        <div class="camera-guide" id="camera-guide" hidden>
+                            <div class="guide-oval" id="guide-oval"></div>
+                        </div>
+                        <div class="guide-caption" id="guide-caption"></div>
+                    </div>
+
+                    <div class="camera-toolbar">
+                        <button class="btn btn-primary" id="capture-btn">📸 Capture</button>
+                        <label class="toggle">
+                            <input type="checkbox" id="mirror-toggle" checked>
+                            Mirror the preview
+                        </label>
+                        <span class="field-hint" style="margin:0">The saved photo is never mirrored.</span>
+                    </div>
+                </div>
+
+                <!-- Instructions + frames -->
+                <div>
+                    <div class="stepper" id="capture-stepper"></div>
+
+                    <div class="panel panel-soft" style="margin-bottom:16px">
+                        <h2 id="angle-title">Reference frame</h2>
+                        <p class="panel-sub" id="angle-help" style="margin-bottom:0"></p>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Your frames</h3>
+                        <div class="frame-grid" id="frame-grid"></div>
+
+                        <div class="divider"></div>
+                        <div class="btn-row">
+                            <button class="btn btn-primary" id="analyze-btn" disabled>Analyse my scan →</button>
+                            <button class="btn" id="capture-back">Back</button>
+                        </div>
+                        <p class="field-hint" id="frame-hint"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== STEP 4: ANALYSING ===== -->
+        <section id="step-analyzing" class="scan-step" hidden>
+            <div class="panel">
+                <div class="bfy-loading">
+                    <div class="bfy-spinner bfy-spinner-lg"></div>
+                    <div>
+                        <strong style="display:block;font-size:17px;color:#333;margin-bottom:6px">Reading your scan</strong>
+                        White balance corrected from your reference frame, then tone, undertone and
+                        face shape from all three angles.
+                    </div>
+                </div>
+                <div id="analyze-error"></div>
+            </div>
+        </section>
+
+        <!-- ===== STEP 5: UNDERTONE CONFIRMATION ===== -->
+        <section id="step-undertone" class="scan-step" hidden>
+            <div class="page-head">
+                <h1>Let's pin down your undertone</h1>
+                <p id="undertone-reason"></p>
+            </div>
+            <div class="panel">
+                <div id="undertone-questions"></div>
+                <div class="divider"></div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="undertone-continue">Continue →</button>
+                    <button class="btn" id="undertone-skip">Skip — keep the scan's reading</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== STEP 6: SKIN TYPE QUESTIONNAIRE ===== -->
+        <section id="step-skintype" class="scan-step" hidden>
+            <div class="page-head">
+                <h1>Five questions about your skin</h1>
+                <p>
+                    Skin <strong>type</strong> is the one thing a camera genuinely cannot read — oiliness
+                    and sensitivity are behaviour over a day, not colour in a frame. So we ask.
+                </p>
+            </div>
+            <div class="panel">
+                <div id="skintype-questions"></div>
+                <div class="divider"></div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="skintype-continue">Save my profile →</button>
+                    <button class="btn" id="skintype-skip">Skip for now</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== STEP 7: RESULTS ===== -->
+        <section id="step-results" class="scan-step" hidden>
+            <div class="page-head">
+                <h1>Your scan is saved <span class="verified-badge">✓ Verified scan</span></h1>
+                <p id="results-meta"></p>
+            </div>
+            <div id="results-body"></div>
+            <div class="panel">
+                <div class="btn-row">
+                    <a class="btn btn-primary" href="chat.html">Ask the assistant →</a>
+                    <a class="btn btn-ghost" href="index.html">Browse with my profile</a>
+                    <a class="btn" href="profile.html">View my profile</a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="./shared/app.js"></script>
+    <script src="./shared/mst.js"></script>
+    <script src="./shared/products.js"></script>
+    <script src="./shared/camera.js"></script>
+    <script src="./scan.js"></script>
+</body>
+</html>

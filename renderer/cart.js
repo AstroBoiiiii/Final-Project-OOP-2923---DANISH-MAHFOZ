@@ -158,26 +158,26 @@ function renderSelectAllBar(itemCount, allSelected) {
 
 function renderCartItem(item, index) {
     const itemTotal = ((parseFloat(item.price) || 0) * item.quantity).toFixed(2);
-    const imageUrl = item.api_featured_image 
-        ? 'https:' + item.api_featured_image 
-        : (item.image_link || 'https://via.placeholder.com/100/e83e8c/ffffff?text=✨');
-    
+    // Inline SVG fallback rather than a placeholder service — this app has to
+    // survive being demoed without a network.
+    const imageUrl = BFY.productImage(item, 100);
+
     return `
         <div class="cart-item" data-product-id="${item.id}">
             <div class="item-select">
-                <input type="checkbox" 
-                    ${selectedItems.has(index) ? 'checked' : ''} 
+                <input type="checkbox"
+                    ${selectedItems.has(index) ? 'checked' : ''}
                     onchange="toggleSelection(${index})">
             </div>
-            
-            <img src="${imageUrl}" 
-                 alt="${item.name}" 
+
+            <img src="${BFY.escapeHtml(imageUrl)}"
+                 alt="${BFY.escapeHtml(item.name)}"
                  class="cart-item-image"
-                 onerror="this.src='https://via.placeholder.com/100/e83e8c/ffffff?text=✨'">
-            
+                 data-fallback="${BFY.escapeHtml(BFY.placeholderImage(100))}">
+
             <div class="cart-item-details">
-                <div class="cart-item-name">${item.name}</div>
-                <div class="cart-item-brand">${item.brand || 'Unknown Brand'}</div>
+                <div class="cart-item-name">${BFY.escapeHtml(item.name)}</div>
+                <div class="cart-item-brand">${BFY.escapeHtml(item.brand || 'Unknown Brand')}</div>
                 <div class="cart-item-price">$${itemTotal}</div>
                 
                 <div class="cart-item-actions">
@@ -385,4 +385,4 @@ document.addEventListener('keydown', (e) => {
 window.openProductModal = openProductModal;
 
 /* ===== INITIALIZE ===== */
-loadCart();
+BFY.boot().then(loadCart);

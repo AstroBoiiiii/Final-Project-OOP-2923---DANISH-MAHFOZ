@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beautify - Assistant</title>
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./shared/beautify.css">
+    <style>
+        /* ===== PRODUCT MODAL (shared shape with index.html) ===== */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            display: none; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content {
+            background: white; border-radius: 20px;
+            width: 90%; max-width: 1000px; max-height: 85vh;
+            position: relative; overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        .modal-close {
+            position: absolute; top: 15px; right: 15px;
+            width: 36px; height: 36px; border-radius: 50%;
+            background: white; border: 2px solid #ffe0e6; color: #e83e8c;
+            font-size: 20px; cursor: pointer; z-index: 10;
+        }
+        .modal-iframe { width: 100%; height: 85vh; border: none; display: block; }
+
+        /* ===== CAMERA CAPTURE MODAL ===== */
+        .capture-modal { max-width: 720px; padding: 24px; }
+        .capture-modal .camera-stage { aspect-ratio: 4/3; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo" onclick="window.location='index.html'">✨ Beautify</div>
+        <nav class="main-nav" id="main-nav"></nav>
+        <div class="cart-button">
+            <button id="cart-btn">🛒 Cart <span id="cart-count">0</span></button>
+        </div>
+    </header>
+
+    <main class="chat-layout">
+
+        <!-- ===== SIDEBAR: CHAT HISTORY ===== -->
+        <aside class="chat-sidebar">
+            <div class="chat-sidebar-head">
+                <button class="btn btn-primary btn-sm" id="new-chat-btn">＋ New chat</button>
+                <button class="btn btn-ghost btn-sm" id="new-makeup-btn">💄 How's My Makeup</button>
+            </div>
+            <div class="chat-list" id="chat-list"></div>
+        </aside>
+
+        <!-- ===== MAIN: CONVERSATION ===== -->
+        <section class="chat-main">
+            <div class="chat-head">
+                <div style="min-width:0">
+                    <div class="chat-title" id="chat-title">Beautify Assistant</div>
+                    <div class="chat-subtitle" id="chat-subtitle"></div>
+                </div>
+                <div class="btn-row" id="chat-head-actions"></div>
+            </div>
+
+            <div class="chat-scroll" id="chat-scroll"></div>
+            <div class="chat-suggestions" id="chat-suggestions"></div>
+
+            <div class="chat-compose">
+                <textarea id="chat-input" rows="1" placeholder="Ask about shades, finishes, what suits you…"></textarea>
+                <button class="chat-send" id="chat-send" title="Send">➤</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===== PRODUCT DETAILS MODAL ===== -->
+    <div id="product-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close" id="close-modal">✕</button>
+            <iframe id="product-iframe" class="modal-iframe" src="about:blank"></iframe>
+        </div>
+    </div>
+
+    <!-- ===== MAKEUP CAPTURE MODAL ===== -->
+    <div id="capture-modal" class="modal-overlay">
+        <div class="modal-content capture-modal">
+            <button class="modal-close" id="close-capture">✕</button>
+            <h2 style="margin-bottom:6px">How's My Makeup</h2>
+            <p class="panel-sub">One photo of the look you're wearing. Beautify comments on the
+                makeup — the blending, the placement, the shade match against your profile — never
+                on your face.</p>
+
+            <div class="camera-stage" id="makeup-stage">
+                <video id="makeup-video" playsinline muted></video>
+                <div class="guide-caption">Face the camera, natural light if you can</div>
+            </div>
+
+            <div class="camera-toolbar">
+                <button class="btn btn-primary" id="makeup-capture-btn">📸 Capture</button>
+                <label class="toggle">
+                    <input type="checkbox" id="makeup-mirror" checked> Mirror the preview
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <script src="./shared/app.js"></script>
+    <script src="./shared/mst.js"></script>
+    <script src="./shared/products.js"></script>
+    <script src="./shared/camera.js"></script>
+    <script src="./chat.js"></script>
+</body>
+</html>
