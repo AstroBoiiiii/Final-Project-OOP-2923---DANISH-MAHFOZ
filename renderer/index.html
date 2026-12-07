@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Beautify - Home</title>
     <link rel="stylesheet" href="./style.css">
-    <link rel="stylesheet" href="./shared/beautify.css">
     <style>
         /* ===== MODAL STYLES ===== */
         .modal-overlay {
@@ -83,9 +82,7 @@
     <!-- ===== HEADER ===== -->
     <header class="header">
         <div class="logo" onclick="window.location='index.html'">✨ Beautify</div>
-
-        <nav class="main-nav" id="main-nav"></nav>
-
+        
         <div class="search-container">
             <input type="text" id="search-input" placeholder="Search for products...">
             <button id="search-btn">🔍</button>
@@ -169,13 +166,6 @@
             <div class="search-header">
                 <h2>🛍️ Browse Products</h2>
                 <div class="results-count" id="results-count">Loading products...</div>
-            </div>
-
-            <!-- Suitability scoring, on demand, for what's on screen (CLAUDE.md §5) -->
-            <div class="score-bar" id="score-bar" hidden>
-                <p id="score-bar-text"></p>
-                <button class="btn btn-primary btn-sm" id="score-btn">Score these for me</button>
-                <button class="btn btn-sm" id="clear-scores-btn" hidden>Clear scores</button>
             </div>
 
             <!-- Multi-Filter Row -->
@@ -266,9 +256,6 @@
     </div>
 
     <!-- Scripts -->
-    <script src="./shared/app.js"></script>
-    <script src="./shared/mst.js"></script>
-    <script src="./shared/products.js"></script>
     <script src="index.js"></script>
 </body>
 </html>

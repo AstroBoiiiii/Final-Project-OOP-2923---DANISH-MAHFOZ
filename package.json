@@ -1,25 +1,16 @@
 {
   "name": "beautify",
-  "productName": "Beautify",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "main": "main.js",
-  "description": "Beautify — an Electron desktop beauty assistant with a Gemini-powered face scan, profile-grounded chat and suitability scoring.",
   "scripts": {
     "start": "electron .",
-    "snapshot": "node scripts/refresh-products.js",
-    "package": "electron-packager . Beautify --overwrite --out=dist --ignore=\"^/(dist|\\.git|\\.env)\"",
-    "test": "echo \"No automated tests — see README.md for the manual demo checklist\" && exit 0"
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [
-    "electron",
-    "beauty",
-    "gemini",
-    "monk-skin-tone"
-  ],
-  "author": "Danish",
+  "keywords": [],
+  "author": "",
   "license": "ISC",
+  "description": "",
   "devDependencies": {
-    "electron": "^40.6.0",
-    "electron-packager": "^17.1.2"
+    "electron": "^40.6.0"
   }
 }

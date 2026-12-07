@@ -1,16 +1,4 @@
-# Secrets — MUST stay out of history. See CLAUDE.md §3.
-.env
-.env.local
-config.local.json
-
-# Dependencies & build output
 node_modules/
 dist/
-out/
-*.zip
-
-# OS / editor noise
-Thumbs.db
-.DS_Store
-*.log
-npm-debug.log*
+.env
+.claude/

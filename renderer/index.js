@@ -6,14 +6,6 @@ let filteredProducts = [];
 let cart = JSON.parse(localStorage.getItem('cart')) || [];
 let currentMode = 'now'; // 'now' or 'budget'
 
-/* Profile-aware additions (B-VIC upgrade) */
-let userProfile = null;
-let wardrobeIds = new Set();
-let productSource = null;
-// Suitability scores, cached by `${productId}:${scanId}` (CLAUDE.md §5).
-const scoreCache = new Map();
-let visibleScores = new Map();
-
 /* ===== DOM ELEMENTS ===== */
 // Header elements
 const searchInput = document.getElementById('search-input');
@@ -122,26 +114,31 @@ function closeProductModal() {
 }
 
 /* ===== PRODUCT DISPLAY ===== */
-// What is currently painted into #results — the scoring call only ever looks at
-// these (CLAUDE.md §5: visible products only, max ~12).
-let onScreenProducts = [];
-
 function displayProducts(products) {
-    onScreenProducts = products || [];
-
     if (!products || products.length === 0) {
         resultsDiv.innerHTML = '<p class="placeholder-text">No products found</p>';
-        updateScoreBar();
         return;
     }
 
-    resultsDiv.innerHTML = products.map(product => BFY.productCard(product, {
-        score: visibleScores.get(String(product.id)),
-        inWardrobe: wardrobeIds.has(String(product.id))
-    })).join('');
+    resultsDiv.innerHTML = products.map(product => {
+        const productType = product.product_type 
+            ? product.product_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+            : 'N/A';
+        
+        return `
+        <div class="product-card" data-product-id="${product.id}">
+            <img src="${product.api_featured_image ? 'https:' + product.api_featured_image : 'https://via.placeholder.com/200'}" 
+                alt="${product.name}"
+                onerror="this.src='https://via.placeholder.com/200/e83e8c/ffffff?text=✨+Image+Unavailable'; this.onerror=null;">
+            <h3>${product.name}</h3>
+            <p class="brand">${product.brand || 'Beautify'}</p>
+            <p class="product-type">${productType}</p>
+            <div class="price">$${product.price || 'N/A'}</div>
+            <button class="add-to-cart" data-product-id="${product.id}">Add to Cart</button>
+        </div>
+    `}).join('');
 
     setupProductCardListeners();
-    updateScoreBar();
 }
 
 function setupProductCardListeners() {
@@ -181,43 +178,50 @@ function handleProductClick(e) {
     }
 }
 
-/* ===== DATA FETCHING =====
- * Live API -> localStorage -> bundled snapshot, all inside the shared loader
- * (CLAUDE.md §7). The snapshot is what keeps the demo alive if Heroku is asleep.
- */
+/* ===== DATA FETCHING ===== */
 async function fetchProducts() {
     resultsDiv.innerHTML = '<div class="loading">Loading amazing products for you...</div>';
-
+    
     try {
-        const { products, source, error } = await BeautifyProducts.load();
-
-        allProducts = products;
-        productSource = source;
-
-        if (!allProducts.length) throw new Error(error || 'No products available.');
-
-        filteredProducts = [...allProducts];
-        paintResultsCount();
-        displayProducts(filteredProducts.slice(0, 30));
-        populateBrandDropdowns();
+        const cachedData = localStorage.getItem('cachedProducts');
+        const cacheTime = localStorage.getItem('cacheTime');
+        const now = new Date().getTime();
+        
+        if (cachedData && cacheTime && (now - parseInt(cacheTime)) < 3600000) {
+            console.log('Using cached data');
+            allProducts = JSON.parse(cachedData);
+            filteredProducts = [...allProducts];
+            
+            resultsCount.textContent = `Showing ${filteredProducts.length} products`;
+            displayProducts(filteredProducts.slice(0, 30));
+            populateBrandDropdowns();
+            
+        } else {
+            console.log('Fetching fresh data');
+            const response = await fetch(API_URL);
+            allProducts = await response.json();
+            
+            localStorage.setItem('cachedProducts', JSON.stringify(allProducts));
+            localStorage.setItem('cacheTime', now.toString());
+            
+            filteredProducts = [...allProducts];
+            resultsCount.textContent = `Showing ${filteredProducts.length} products`;
+            displayProducts(filteredProducts.slice(0, 30));
+            populateBrandDropdowns();
+        }
 
         // Handle search parameter from URL
         const urlParams = new URLSearchParams(window.location.search);
         const searchParam = urlParams.get('search');
-
+        
         if (searchParam) {
             searchInput.value = decodeURIComponent(searchParam);
             performSearch();
         }
-
-        // Bundled means the live API and the local cache both missed. Try to
-        // top the cache back up quietly for next launch.
-        if (source === 'bundled') BeautifyProducts.refreshInBackground();
-
+        
     } catch (error) {
         console.error('Error:', error);
-        resultsDiv.innerHTML = `<p class="placeholder-text">Could not load any products.
-            Check your connection and reopen the app.</p>`;
+        resultsDiv.innerHTML = '<p class="error">Error loading products. Please refresh.</p>';
     }
 
     // Set initial max price display
@@ -225,109 +229,6 @@ async function fetchProducts() {
     if (maxPriceSpan) {
         maxPriceSpan.textContent = currentMode === 'now' ? '$100+' : '$500+';
     }
-}
-
-const SOURCE_LABEL = {
-    live: { text: 'Live', title: 'Fetched from the Makeup API just now' },
-    cache: { text: 'Cached', title: 'From this machine\'s recent copy of the catalogue' },
-    bundled: { text: 'Bundled', title: 'The API was unreachable — showing the snapshot that ships with the app' }
-};
-
-function paintResultsCount() {
-    const label = SOURCE_LABEL[productSource];
-    resultsCount.innerHTML = `Showing ${filteredProducts.length} products`
-        + (label ? ` <span class="source-tag source-${productSource}" title="${label.title}">${label.text}</span>` : '');
-}
-
-/* ===== SUITABILITY SCORING (CLAUDE.md §5) ===== */
-function scoreKey(productId) {
-    return `${productId}:${userProfile?.activeScanId || 'none'}`;
-}
-
-function updateScoreBar() {
-    const bar = document.getElementById('score-bar');
-    const text = document.getElementById('score-bar-text');
-    const scoreBtn = document.getElementById('score-btn');
-    const clearBtn = document.getElementById('clear-scores-btn');
-    if (!bar) return;
-
-    bar.hidden = false;
-
-    if (!BFY.hasScan(userProfile)) {
-        const analysisText = 'Suitability scoring compares each product against your skin tone, '
-            + 'undertone, skin type and stated preferences. Run a face scan and it turns on.';
-        text.textContent = analysisText;
-        scoreBtn.textContent = 'Run a face scan';
-        scoreBtn.onclick = () => { window.location = 'scan.html'; };
-        clearBtn.hidden = true;
-        return;
-    }
-
-    const analysis = BFY.activeAnalysis(userProfile);
-    const scored = visibleScores.size;
-
-    text.innerHTML = scored
-        ? `Scored against your profile — Monk ${analysis.monkToneLevel}, `
-          + `${BFY.escapeHtml(analysis.undertone)} undertone, `
-          + `${BFY.escapeHtml(userProfile.skinType || 'skin type not set')}.`
-        : `Score the products on screen against your profile — Monk ${analysis.monkToneLevel}, `
-          + `${BFY.escapeHtml(analysis.undertone)} undertone. `
-          + `Up to 12 at a time, and results are cached.`;
-
-    scoreBtn.textContent = scored ? 'Re-score what\'s on screen' : 'Score these for me';
-    scoreBtn.onclick = scoreVisibleProducts;
-    clearBtn.hidden = !scored;
-}
-
-async function scoreVisibleProducts() {
-    const scoreBtn = document.getElementById('score-btn');
-    const batch = onScreenProducts.slice(0, 12);
-
-    if (!batch.length) {
-        BFY.toast('Nothing on screen to score.', 'error');
-        return;
-    }
-
-    // Anything already scored for this scan comes straight out of the cache.
-    const uncached = batch.filter(p => !scoreCache.has(scoreKey(p.id)));
-
-    scoreBtn.disabled = true;
-    scoreBtn.innerHTML = '<span class="bfy-spinner"></span> Scoring…';
-
-    try {
-        if (uncached.length) {
-            const { scores } = await BFY.ai.scoreProducts({
-                profile: userProfile,
-                products: uncached
-            });
-            scores.forEach(score => scoreCache.set(scoreKey(score.productId), score));
-        }
-
-        visibleScores = new Map();
-        batch.forEach(product => {
-            const score = scoreCache.get(scoreKey(product.id));
-            if (score) visibleScores.set(String(product.id), score);
-        });
-
-        // Best matches first — that is the whole point of asking.
-        const ranked = [...batch].sort((a, b) =>
-            (visibleScores.get(String(b.id))?.score || 0) - (visibleScores.get(String(a.id))?.score || 0));
-        const rest = onScreenProducts.slice(12);
-
-        displayProducts([...ranked, ...rest]);
-        BFY.toast(uncached.length ? 'Scored against your profile.' : 'Loaded from cache.', 'success');
-
-    } catch (err) {
-        BFY.toast(BFY.errorMessage(err), 'error');
-    } finally {
-        scoreBtn.disabled = false;
-        updateScoreBar();
-    }
-}
-
-function clearScores() {
-    visibleScores = new Map();
-    displayProducts(onScreenProducts);
 }
 
 function populateBrandDropdowns() {
@@ -424,11 +325,25 @@ function getNowModeRecommendations(maxPrice, selectedBrand) {
     eligibleProducts.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
     const selectedProducts = eligibleProducts.slice(0, 5);
     
-    suggestionsDiv.innerHTML = selectedProducts.map(product => BFY.productCard(product, {
-        inWardrobe: wardrobeIds.has(String(product.id)),
-        compact: true
-    })).join('');
-
+    suggestionsDiv.innerHTML = selectedProducts.map(product => {
+        const productType = product.product_type 
+            ? product.product_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+            : 'N/A';
+        const price = parseFloat(product.price);
+        
+        return `
+        <div class="product-card" data-product-id="${product.id}">
+            <img src="${product.api_featured_image ? 'https:' + product.api_featured_image : 'https://via.placeholder.com/150'}" 
+                alt="${product.name}"
+                onerror="this.src='https://via.placeholder.com/150/e83e8c/ffffff?text=✨+Image+Unavailable'; this.onerror=null;">
+            <h3>${product.name}</h3>
+            <p class="brand">${product.brand || 'Beautify'}</p>
+            <p class="product-type">${productType}</p>
+            <div class="price">$${price.toFixed(2)}</div>
+            <button class="add-to-cart" data-product-id="${product.id}">Add to Cart</button>
+        </div>
+    `}).join('');
+    
     const infoDiv = document.createElement('div');
     infoDiv.className = 'group-total-info';
     infoDiv.innerHTML = `<p>Showing ${selectedProducts.length} top products under $${maxPrice}</p>`;
@@ -520,11 +435,24 @@ function getBudgetModeRecommendations(maxPrice, selectedBrand) {
         return;
     }
     
-    suggestionsDiv.innerHTML = selectedProducts.map(product => BFY.productCard(product, {
-        inWardrobe: wardrobeIds.has(String(product.id)),
-        compact: true
-    })).join('');
-
+    suggestionsDiv.innerHTML = selectedProducts.map(product => {
+        const productType = product.product_type 
+            ? product.product_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+            : 'N/A';
+        
+        return `
+        <div class="product-card" data-product-id="${product.id}">
+            <img src="${product.api_featured_image ? 'https:' + product.api_featured_image : 'https://via.placeholder.com/150'}" 
+                alt="${product.name}"
+                onerror="this.src='https://via.placeholder.com/150/e83e8c/ffffff?text=✨+Image+Unavailable'; this.onerror=null;">
+            <h3>${product.name}</h3>
+            <p class="brand">${product.brand || 'Beautify'}</p>
+            <p class="product-type">${productType}</p>
+            <div class="price">$${product.price || 'N/A'}</div>
+            <button class="add-to-cart" data-product-id="${product.id}">Add to Cart</button>
+        </div>
+    `}).join('');
+    
     const totalPrice = selectedProducts.reduce((sum, p) => sum + (parseFloat(p.price) || 0), 0);
     const avgPrice = (totalPrice / selectedProducts.length).toFixed(2);
     const totalDiv = document.createElement('div');
@@ -577,7 +505,7 @@ function applyFilters() {
     }
     
     filteredProducts = filtered;
-    paintResultsCount();
+    resultsCount.textContent = `Showing ${filteredProducts.length} products`;
     displayProducts(filteredProducts.slice(0, 30));
 }
 
@@ -609,7 +537,7 @@ function performSearch() {
         });
     }
     
-    paintResultsCount();
+    resultsCount.textContent = `Showing ${filteredProducts.length} products`;
     displayProducts(filteredProducts.slice(0, 30));
 }
 
@@ -628,7 +556,7 @@ function applySort() {
     }
     
     filteredProducts = filtered;
-    paintResultsCount();
+    resultsCount.textContent = `Showing ${filteredProducts.length} products`;
     displayProducts(filteredProducts.slice(0, 30));
 }
 
@@ -649,7 +577,7 @@ function clearFilters() {
     sortFilter.value = 'date-new';
     
     filteredProducts = [...allProducts];
-    paintResultsCount();
+    resultsCount.textContent = `Showing ${filteredProducts.length} products`;
     displayProducts(filteredProducts.slice(0, 30));
 }
 
@@ -890,25 +818,8 @@ customColorInput.addEventListener('focus', (e) => {
 });
 
 /* ===== INITIALIZATION ===== */
-(async function init() {
-    await BFY.boot();
-    updateCartCount();
-
-    const clearScoresBtn = document.getElementById('clear-scores-btn');
-    if (clearScoresBtn) clearScoresBtn.addEventListener('click', clearScores);
-
-    // Profile and wardrobe are nice-to-have on this page — a failure here must
-    // not stop the catalogue from rendering.
-    try {
-        userProfile = await BFY.store.readProfile();
-        wardrobeIds = new Set((await BFY.wardrobe.list()).map(i => String(i.productId)));
-    } catch (err) {
-        console.warn('[index] profile unavailable:', err.message);
-    }
-
-    await fetchProducts();
-    updateScoreBar();
-})();
+updateCartCount();
+fetchProducts();
 
 // Make functions globally available
 window.closeProductModal = closeProductModal;
